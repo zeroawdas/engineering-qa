@@ -4,6 +4,8 @@
 
 上传建筑、施工、验收等工程规范文档后，系统会自动完成「切分 → 向量化 → 建索引」，用户提问时先检索最相关的规范条文，再让大模型**基于条文**生成回答，从根本上减少大模型"凭空编造"的幻觉问题。
 
+![问答界面截图](docs/screenshots/main.png)
+
 ## 技术栈
 
 | 层 | 选型 |
@@ -38,9 +40,23 @@ cp .env.example .env
 streamlit run app.py
 ```
 
-浏览器会自动打开界面，直接提问即可。
+Windows 用户也可以直接双击 `start.bat`。浏览器会自动打开界面，直接提问即可。
 
 ## RAG 工作流程
+
+```mermaid
+flowchart LR
+    A["data/ 规范文档<br/>.txt / .md / .pdf"] --> B[① 加载<br/>load_documents]
+    B --> C["② 切分<br/>500 字/块 · 重叠 50 字<br/>切在句子边界"]
+    C --> D["③ 向量化<br/>DashScope text-embedding-v2"]
+    D --> F[(FAISS 索引)]
+    Q[用户提问] --> QE[问题向量化]
+    QE --> R["④ 余弦相似度检索 top_k"]
+    F --> R
+    R --> P["Prompt 组装<br/>只依据参考资料回答<br/>资料里没有就直说"]
+    P --> G[⑤ DeepSeek 生成回答]
+    G --> ANS["回答 + 引用来源"]
+```
 
 系统按以下 5 步处理一次提问：
 
@@ -61,9 +77,11 @@ engineering-qa/
 ├── app.py              # Streamlit 界面：问答 + 引用展示
 ├── rag.py              # RAG 核心：加载/切分/向量化/检索/生成
 ├── requirements.txt    # 依赖
+├── start.bat           # Windows 一键启动
 ├── .env.example        # 环境变量模板（复制成 .env 填写）
 ├── .gitignore
-└── data/               # 放工程规范文档
+├── docs/screenshots/   # 界面截图
+└── data/               # 放工程规范文档（含一份示例规范）
 ```
 
 ## 项目背景
